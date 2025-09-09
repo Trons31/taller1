@@ -1,103 +1,162 @@
-import Image from "next/image";
+'use client';
+
+import ArticlesList from '@/components/ArticlesList';
+import ProcessingStatus from '@/components/ProcessingStatus';
+import { useState } from 'react';
+import axios from 'axios';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [searchResults, setSearchResults] = useState<any>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [searchComplete, setSearchComplete] = useState(false);
+  const [query, setQuery] = useState<string>('');
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      handleSearch(query.trim());
+    }
+  };
+
+  const handleSearch = async (query: string) => {
+    setIsSearching(true);
+    setSearchResults(null);
+    setSearchComplete(false);
+
+    try {
+      const { data } = await axios.post('/api/search', {
+        searchQuery: query,
+      });
+
+      if (!data) {
+        alert('Respuesta inválida del servidor en búsqueda');
+        return;
+      }
+
+      if (data.success) {
+        setSearchResults(data);
+        setSearchComplete(true);
+      } else {
+        alert('Error en la búsqueda: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Search error:', error);
+      alert('Error conectando con el servidor');
+    }
+
+    setIsSearching(false);
+  };
+
+  const handleProcessArticles = async () => {
+    if (!searchResults || !searchResults.articles) return;
+
+    setIsProcessing(true);
+
+    try {
+      const { data } = await axios.post('/api/process', {
+        articles: searchResults.articles,
+      });
+
+      if (data.success) {
+        console.log('Processing started successfully');
+      } else {
+        alert('Error iniciando el procesamiento: ' + data.error);
+        setIsProcessing(false);
+      }
+    } catch (error) {
+      console.error('Processing error:', error);
+      alert('Error conectando con el servidor');
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-gray-800 mb-2">CecarArticulo</h1>
+            <p className="text-gray-600">
+              Sistema de búsqueda y procesamiento de artículos científicos de arXiv
+            </p>
+          </div>
+
+          {/* Search Form */}
+          <div className="mb-8">
+            <div className="bg-white p-6 rounded-lg shadow-md">
+              <h2 className="text-2xl font-bold mb-4">Búsqueda de Artículos en arXiv</h2>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="search" className="block text-sm font-medium text-gray-700 mb-2">
+                    Criterio de Búsqueda (ej: Machine Learning)
+                  </label>
+                  <input
+                    type="text"
+                    id="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Ingrese el término de búsqueda..."
+                    disabled={isSearching}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSearching || !query.trim()}
+                  className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition duration-200"
+                >
+                  {isSearching ? 'Buscando...' : 'Buscar Artículos'}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Search Results */}
+          {searchComplete && searchResults && (
+            <div className="mb-8 bg-white p-6 rounded-lg shadow-md">
+              <h2 className="text-xl font-bold mb-4">Resultados de Búsqueda</h2>
+              <div className="space-y-3">
+                <p>
+                  <span className="font-medium">Total de resultados encontrados:</span>
+                  <span className="ml-2 text-blue-600 text-xl font-bold">
+                    {searchResults?.totalResults?.toLocaleString() ??
+                      searchResults?.articles.length}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-medium">Artículos obtenidos:</span>
+                  <span className="ml-2 text-green-600 font-semibold">
+                    {searchResults.articles.length}
+                  </span>
+                </p>
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Archivo guardado:</span>{' '}
+                  {searchResults.savedFile}
+                </p>
+
+                {!isProcessing && (
+                  <button
+                    onClick={handleProcessArticles}
+                    className="mt-4 bg-green-600 text-white px-6 py-3 rounded-md hover:bg-green-700 transition duration-200"
+                  >
+                    Iniciar Procesamiento Concurrente
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Processing Status */}
+          {isProcessing && searchResults?.articles?.length > 0 && (
+            <ProcessingStatus />
+          )}
+
+          {/* Articles List */}
+          <ArticlesList />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
     </div>
   );
 }
