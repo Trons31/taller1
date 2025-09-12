@@ -49,7 +49,7 @@ export class ArticleProcessor {
       this.results = [];
       this.isTerminated = false;
 
-      console.log(`Starting processing of ${this.total} articles with ${this.workerCount} workers`);
+      console.log(`Empezando procesamiento de ${this.total} articulos con ${this.workerCount} hilos o tareas`);
 
       // Dividir los artículos entre los workers
       const articlesPerWorker = Math.ceil(articles.length / this.workerCount);
@@ -114,23 +114,23 @@ export class ArticleProcessor {
                 this.processed++;
                 
                 const elapsed = (Date.now() - this.startTime) / 1000;
-                console.log(`Worker ${workerId}: Processed ${this.processed}/${this.total} articles (${elapsed.toFixed(1)}s) - ${message.result.title}`);
+                console.log(`Hilo o tarea ${workerId}: precesando ${this.processed}/${this.total} articulos (${elapsed.toFixed(1)}s) - ${message.result.title}`);
                 
                 if (!message.result.success) {
-                  console.error(`Worker ${workerId}: Failed to process ${message.result.title}: ${message.result.error}`);
+                  console.error(`Hilo o tarea ${workerId}: fallo el proceso ${message.result.title}: ${message.result.error}`);
                 }
               }
               break;
 
             case 'complete':
-              console.log(`Worker ${workerId}: Completed processing ${message.results?.length || 0} articles`);
+              console.log(`Hilo o tarea ${workerId}: procesamiento completado ${message.results?.length || 0} articulos`);
               this.completedWorkers++;
               this.terminateWorker(worker);
               resolve();
               break;
 
             case 'error':
-              console.error(`Worker ${workerId}: Fatal error: ${message.error}`);
+              console.error(`Hilo o tarea ${workerId}: Error fatal: ${message.error}`);
               this.terminateWorker(worker);
               reject(new Error(`Worker ${workerId} failed: ${message.error}`));
               break;

@@ -1,4 +1,3 @@
-// public/workers/article-worker.js (versión con extracción de imágenes)
 const { parentPort, workerData } = require('worker_threads');
 const axios = require('axios');
 const pdf = require('pdf-parse');
@@ -12,7 +11,6 @@ const { Poppler } = require('node-poppler');
 let isShuttingDown = false;
 let connections = [];
 
-// Esquema del artículo (actualizado)
 const ArticleSchema = new mongoose.Schema({
   title: { type: String, required: true },
   authors: [String],
@@ -58,7 +56,7 @@ async function extractImages(pdfBuffer, articleId) {
     const poppler = new Poppler();
     const outputPrefix = path.join(imagesDir, `${safeArticleId}_img`);
 
-    console.log(`Worker ${workerData.workerId}: Extracting images for ${articleId}...`);
+    console.log(`Tarea o hilo ${workerData.workerId}: Extrayendo imagenes del articulo ${articleId}...`);
 
     // Extraer imágenes usando poppler
     await poppler.pdfImages(tempPdfPath, outputPrefix, { 
@@ -70,7 +68,7 @@ async function extractImages(pdfBuffer, articleId) {
       f.startsWith(`${safeArticleId}_img`) && /\.(png|jpg|jpeg)$/i.test(f)
     );
 
-    console.log(`Worker ${workerData.workerId}: Found ${files.length} potential images`);
+    console.log(`Tarea o hilo ${workerData.workerId}: Encontro ${files.length} imagenes potenciales`);
 
     for (const file of files) {
       const filePath = path.join(imagesDir, file);
@@ -258,10 +256,9 @@ async function processArticle(article) {
     let fullText = '';
     let pdfDownloaded = false;
     let extractedImages = [];
-    let imagesExtracted = false;
 
     if (article.pdfUrl) {
-      console.log(`Worker ${workerData.workerId}: Processing PDF for "${article.title}"`);
+      console.log(`Tarea o hilo ${workerData.workerId}: Procesando PDF del articulo "${article.title}"`);
       
       const pdfData = await Promise.race([
         downloadPDF(article.pdfUrl),
@@ -280,12 +277,11 @@ async function processArticle(article) {
           fullText = parsed.text || '';
           pdfDownloaded = true;
           
-          console.log(`Worker ${workerData.workerId}: Extracted ${fullText.length} characters`);
+          console.log(`Tarea o hilo ${workerData.workerId}: Extrajo ${fullText.length} el texto`);
 
           // NUEVA FUNCIONALIDAD: Extraer imágenes
           try {
-            extractedImages = await extractImages(pdfData, article.id.split('/').pop());
-            imagesExtracted = true;
+            extractedImages = await extractImages(pdfData, article.id.split('/').pop())
             console.log(`Worker ${workerData.workerId}: Extracted ${extractedImages.length} images`);
           } catch (imageError) {
             console.error(`Worker ${workerData.workerId}: Image extraction error:`, imageError.message);
@@ -357,7 +353,7 @@ async function main() {
   try {
     await connectDB();
     
-    console.log(`Worker ${workerData.workerId}: Started processing ${workerData.articles.length} articles with image extraction`);
+    console.log(`Tarea o hilo ${workerData.workerId}: Empezo el procesamiento ${workerData.articles.length} articulos con la extraccion de las imagenes`);
     
     const results = [];
     let successCount = 0;
